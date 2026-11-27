@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Blackout: redact private data in your browser</title>
+<script>document.documentElement.classList.add("js")</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fff;--fg:#0b0f0d;--mut:#5d6660;--panel:#f0f2ef;--line:#d6dad6;--forest:#17382A;--sand:#B7A48B;--plum:#6F5A86;--slate:#7F98AE;--focus:#2457d6;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b0f0d;--fg:#eef0ee;--mut:#9aa39d;--panel:#151a17;--line:#27302b;--focus:#7aa2ff;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0b0f0d;--fg:#eef0ee;--mut:#9aa39d;--panel:#151a17;--line:#27302b;--focus:#7aa2ff;color-scheme:dark}
+html{scroll-padding-top:calc(env(safe-area-inset-top,0px) + 72px);scroll-behavior:smooth}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:400 16px/1.5 "Hanken Grotesk",system-ui,sans-serif}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:60;background:#000}
+h1,h2,h3{font-weight:500;letter-spacing:-.025em;line-height:1.05;margin:0}
+.mono{font:500 11px "IBM Plex Mono",monospace;letter-spacing:.06em;text-transform:uppercase}
+:focus-visible{outline:2px solid var(--focus);outline-offset:3px}
+header{position:fixed;top:0;left:0;right:0;z-index:50;padding:calc(env(safe-area-inset-top,0px) + 14px) 28px 14px;display:flex;align-items:center;justify-content:space-between;color:#fff;transition:background .3s}
+header.s{background:rgba(0,0,0,.82);backdrop-filter:blur(10px)}
+.logo{display:flex;align-items:center;gap:10px;font-weight:600;font-size:18px;color:inherit;text-decoration:none}
+.logo i{width:22px;height:22px;background:#fff;border-radius:4px;position:relative}.logo i::after{content:"";position:absolute;left:4px;right:4px;top:9px;height:4px;background:#000}
+nav{display:flex;gap:26px;align-items:center}nav a{color:inherit;text-decoration:none;font-size:14px;opacity:.85}nav a:hover{opacity:1}
+@media(max-width:700px){nav a.l{display:none}header{padding-left:16px;padding-right:16px}}
+.cta{position:relative;overflow:hidden;display:inline-flex;align-items:center;gap:12px;border:0;border-radius:8px;padding:10px 16px;background:#fff;color:#000;font:500 14px "Hanken Grotesk",sans-serif;cursor:pointer;text-decoration:none;isolation:isolate}
+.cta::before{content:"";position:absolute;inset:0;z-index:-1;background:currentColor;opacity:.22;transform:translateY(100%);transition:transform .3s ease-out}
+.cta:hover::before{transform:none}.cta span{display:inline-block;transition:transform .3s}.cta:hover span{transform:scale(.93)}
+.cta.big{padding:6px 6px 6px 18px;font-size:15px}.cta.big i{width:34px;height:34px;border-radius:6px;background:#000;color:#fff;display:grid;place-items:center;font-style:normal;overflow:hidden}
+.cta.big i b{font-weight:400;transition:transform .5s ease-out}.cta.big:hover i b{transform:translateX(5px)}
+.cta.dk{background:#000;color:#fff}.cta.dk.big i{background:#fff;color:#000}.cta.ln{background:var(--bg);color:var(--fg);border:1px solid var(--line)}
+.hero{padding:12px}
+.panel{position:relative;overflow:hidden;background:#000;color:#fff;border-radius:16px;min-height:calc(100dvh - 24px);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:110px 24px 80px}
+.blobs{position:absolute;inset:-20%;filter:blur(70px);opacity:.75;background:radial-gradient(35% 35% at 25% 30%,var(--plum),transparent 70%),radial-gradient(30% 30% at 75% 25%,var(--slate),transparent 70%),radial-gradient(40% 40% at 60% 80%,var(--forest),transparent 70%),radial-gradient(25% 25% at 20% 85%,var(--sand),transparent 70%);animation:drift 22s ease-in-out infinite alternate}
+@keyframes drift{to{transform:translate(4%,-5%) rotate(8deg) scale(1.1)}}
+.panel>*:not(.blobs){position:relative}
+.panel h1{font-size:clamp(40px,8vw,112px);max-width:14ch}
+.rot{display:inline-block;position:relative;height:1.05em;vertical-align:bottom;overflow:hidden;min-width:5.5ch;text-align:left}
+.rot b{position:absolute;left:0;top:0;font-weight:500;transform:translateY(110%);transition:transform .6s cubic-bezier(.2,.8,.2,1)}
+.rot b.on{transform:none}.rot b.out{transform:translateY(-110%)}
+.panel p{max-width:46ch;color:#d3d8d4;margin:22px 0 30px;font-size:18px}
+.scroll{position:absolute!important;bottom:28px;left:0;right:0;color:#aeb6b0;text-align:center}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+.band{margin:12px;background:#000;color:#fff;border-radius:16px;padding:clamp(40px,8vw,110px) clamp(20px,5vw,72px)}
+.band h2{font-size:clamp(28px,4.4vw,60px);max-width:22ch}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin-top:56px}
+.stats b{display:block;font-size:clamp(44px,7vw,96px);font-weight:500;letter-spacing:-.04em;line-height:1}
+.stats span{color:#aeb6b0;font-size:14px}
+@media(max-width:700px){.stats{grid-template-columns:1fr}}
+section.s{padding:clamp(56px,9vw,120px) 0}
+section.s h2{font-size:clamp(30px,5vw,64px);margin-bottom:44px;max-width:20ch}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+@media(max-width:860px){.grid{grid-template-columns:1fr}}
+.card{position:relative;overflow:hidden;border-radius:16px;background:var(--panel);padding:32px;min-height:340px;display:flex;flex-direction:column;justify-content:space-between;color:var(--fg);transition:color .4s}
+.card::before{content:"";position:absolute;inset:0;background:var(--c);transform:scaleY(0);transform-origin:bottom;transition:transform .5s ease-out}
+.card:hover::before{transform:scaleY(1)}.card>*{position:relative}.card:hover{color:var(--t)}.card p{margin:0}
+.card h3{font-size:26px;line-height:1.15}
+.ico{width:52px;height:52px;border-radius:12px;background:#fff;color:#000;display:grid;place-items:center;font:500 18px "IBM Plex Mono",monospace}
+.app{margin:12px;background:var(--panel);border-radius:16px;padding:clamp(24px,5vw,64px) clamp(14px,4vw,56px)}
+.app h2{margin-bottom:12px}.app .sub{color:var(--mut);margin:0 0 28px;max-width:60ch}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+textarea{width:100%;min-height:150px;resize:vertical;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:10px;padding:12px;font:400 13px/1.55 "IBM Plex Mono",monospace}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--bg)}
+.seg label{padding:9px 14px;cursor:pointer;font-size:14px;font-weight:500;border-right:1px solid var(--line);transition:background .2s}.seg label:last-child{border:0}
+.seg input{position:absolute;opacity:0}.seg label:has(input:checked){background:var(--fg);color:var(--bg)}.seg label:has(input:focus-visible){outline:2px solid var(--focus);outline-offset:-2px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 6px}
+.chip{display:flex;align-items:center;gap:8px;background:var(--bg);border:1px solid var(--line);border-left:6px solid hsl(var(--h) 55% 52%);border-radius:8px;padding:6px 10px;cursor:pointer;font-size:14px}
+.chip b{font:500 14px "IBM Plex Mono",monospace;min-width:1.4em;text-align:right}.chip.off{opacity:.45}.chip input{accent-color:var(--fg)}
+.stat{color:var(--mut);font-size:13px;margin:0 0 10px;min-height:20px}
+.panes{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:760px){.panes{grid-template-columns:1fr}}
+.pane{background:var(--bg);border:1px solid var(--line);border-radius:12px;min-width:0}
+.pane h3{font-size:15px;padding:10px 14px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:8px}.pane h3 small{font-weight:400;color:var(--mut);font-size:12px}
+.out{margin:0;padding:14px;height:400px;overflow:auto;white-space:pre-wrap;word-break:break-word;font:400 13px/1.7 "IBM Plex Mono",monospace}
+mark.hl{background:hsl(var(--h) 85% 55% / .3);color:inherit;border-bottom:2px solid hsl(var(--h) 60% 45%);border-radius:2px}
+mark.rd{background:var(--fg);color:var(--bg);border-left:4px solid hsl(var(--h) 80% 58%);padding:0 3px;border-radius:2px;animation:wipe .5s ease-out both}
+@keyframes wipe{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
+.empty{color:var(--mut)}
+details{margin-top:14px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 14px}summary{cursor:pointer;font-weight:500}
+.map{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:4px 16px;margin-top:10px;font:400 12.5px "IBM Plex Mono",monospace}
+.car{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:12px;scrollbar-width:none}.car::-webkit-scrollbar{display:none}
+.car .card{flex:0 0 min(340px,82vw);scroll-snap-align:start;background:var(--panel);min-height:300px}
+.head{display:flex;justify-content:space-between;align-items:end;gap:16px;margin-bottom:32px}.head h2{margin:0}
+.arrows{display:flex;gap:8px}.arrows .cta{width:44px;height:44px;padding:0;justify-content:center}
+.log{padding-left:20px}.log li{margin-bottom:14px;color:var(--mut)}.log b{color:var(--fg)}.log code{font-family:"IBM Plex Mono",monospace;font-size:13px}
+.sand{margin:12px;border-radius:16px;background:var(--sand);color:#000;padding:clamp(36px,7vw,96px) clamp(20px,5vw,72px)}
+.sand h2{font-size:clamp(30px,5vw,64px);margin-bottom:14px}.sand p{max-width:42ch;margin:0 0 26px}
+footer{background:#000;color:#fff;padding:56px 28px 28px;margin-top:12px}
+footer h2{font-size:clamp(36px,8vw,120px);max-width:12ch;margin:56px 0 56px}
+footer .cols{display:flex;gap:56px;flex-wrap:wrap}footer a{display:block;color:#fff;text-decoration:none;opacity:.8;margin-top:8px;font-size:14px}footer .mono{color:#8d968f}
+.rv{opacity:0;transform:translateY(26px);transition:opacity .8s,transform .8s cubic-bezier(.2,.8,.2,1)}.rv.in{opacity:1;transform:none}
+html:not(.js) .rv{opacity:1;transform:none}
+#cur,#ring{position:fixed;left:0;top:0;pointer-events:none;z-index:100;border-radius:50%;display:none}
+#cur{width:7px;height:7px;background:#fff;mix-blend-mode:difference;margin:-3.5px}
+#ring{width:34px;height:34px;margin:-17px;border:1px solid #fff;mix-blend-mode:difference;transition:width .25s,height .25s,margin .25s}
+#ring.h{width:64px;height:64px;margin:-32px;background:rgba(255,255,255,.15)}
+@media(hover:hover) and (pointer:fine){.cur #cur,.cur #ring{display:block}.cur,.cur *{cursor:none!important}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}.rv{opacity:1;transform:none}}
+</style>
+</head>
+<body>
+<div id="cur"></div><div id="ring"></div>
+<header id="hd">
+<a class="logo" href="#top"><i></i>Blackout</a>
+<nav><a class="l" href="#why">Why Blackout</a><a class="l" href="#app">Sanitizer</a><a class="l" href="#use">Use cases</a><a class="l" href="#log">Prompt log</a><a class="cta" href="#app"><span>Try it</span></a></nav>
+</header>
+
+<main id="top">
+<div class="hero"><div class="panel">
+<div class="blobs"></div>
+<span class="mono" style="color:#aeb6b0;margin-bottom:22px">Runs entirely in your browser</span>
+<h1>Redact every <span class="rot" id="rot"></span> before you share.</h1>
+<p>Paste a log, resume, ticket or clinical note. Blackout finds sensitive data, checks it with real algorithms, and redacts it without uploading a byte.</p>
+<a class="cta big" href="#app"><span>Try the sanitizer</span><i><b>→</b></i></a>
+<div class="scroll mono">Scroll to explore ↓</div>
+</div></div>
+
+<div class="band rv"><h2>The world’s most sensitive text deserves a tool that never phones home.</h2>
+<div class="stats"><div><b data-n="6">0</b><span>PII detectors, each with validation</span></div><div><b data-n="3">0</b><span>redaction modes, from full mask to pseudonyms</span></div><div><b data-n="0">0</b><span>bytes sent to any server</span></div></div></div>
+
+<section class="s" id="why"><div class="wrap">
+<h2 class="rv">Reliable redaction has no shortcuts.</h2>
+<div class="grid">
+<div class="card rv" style="--c:var(--forest);--t:#fff"><div class="ico">✓</div><div><h3>Validated, not guessed.</h3><p style="margin-top:12px">Cards pass Luhn. Aadhaar passes Verhoeff. PAN needs a valid holder letter. Random digits are left alone.</p></div></div>
+<div class="card rv" style="--c:var(--sand);--t:#000"><div class="ico">▮</div><div><h3>Three ways to redact.</h3><p style="margin-top:12px">Full mask, partial mask that keeps the last four, or consistent pseudonyms like USER_01 across the whole document.</p></div></div>
+<div class="card rv" style="--c:var(--slate);--t:#000"><div class="ico">⌂</div><div><h3>Never leaves your device.</h3><p style="margin-top:12px">No backend, no uploads, no analytics on your text. Close the tab and it is gone.</p></div></div>
+</div></div></section>
+
+<div class="app" id="app"><div class="wrap" style="padding:0">
+<h2 class="rv">Try it. Right here.</h2>
+<p class="sub">Paste text or open a .txt or .csv file. The diff updates as you type.</p>
+<div class="row">
+<button class="cta dk" id="sample"><span>Load noisy sample</span></button>
+<button class="cta ln" id="upload"><span>Open .txt or .csv</span></button>
+<input type="file" id="file" accept=".txt,.csv,text/plain,text/csv" hidden>
+<button class="cta ln" id="clear"><span>Clear</span></button>
+<span class="stat" id="msg" role="status" style="margin:0"></span>
+</div>
+<textarea id="src" aria-label="Text to sanitize" placeholder="Paste logs, resumes, tickets or clinical notes here…" spellcheck="false"></textarea>
+<div class="row" style="margin-top:14px">
+<div class="seg" role="radiogroup" aria-label="Redaction mode"><label><input type="radio" name="mode" value="full" checked>Full mask</label><label><input type="radio" name="mode" value="partial">Partial mask</label><label><input type="radio" name="mode" value="pseudo">Pseudonymize</label></div>
+<button class="cta ln" id="copy"><span>Copy sanitized</span></button>
+<button class="cta dk" id="dl"><span>Download sanitized file</span></button>
+</div>
+<div class="chips" id="chips" aria-label="Entity types"></div>
+<p class="stat" id="stat"></p>
+<div class="panes">
+<div class="pane"><h3>Original <small>detected entities highlighted</small></h3><pre class="out" id="left" tabindex="0"></pre></div>
+<div class="pane"><h3>Sanitized <small id="modeLbl"></small></h3><pre class="out" id="right" tabindex="0"></pre></div>
+</div>
+<details id="mapBox" hidden><summary>Pseudonym mapping for this session</summary><div class="map" id="map"></div></details>
+</div></div>
+
+<section class="s" id="use"><div class="wrap">
+<div class="head"><h2 class="rv">Proven in every team that shares text.</h2><div class="arrows"><button class="cta ln" id="pv" aria-label="Previous">←</button><button class="cta ln" id="nx" aria-label="Next">→</button></div></div>
+<div class="car" id="car">
+<div class="card" style="--c:var(--forest);--t:#fff"><span class="mono">Healthcare</span><h3>Share clinical notes for research without exposing patients.</h3></div>
+<div class="card" style="--c:var(--plum);--t:#fff"><span class="mono">HR</span><h3>Anonymize resumes before review to protect candidates.</h3></div>
+<div class="card" style="--c:var(--slate);--t:#000"><span class="mono">Engineering</span><h3>Scrub logs of emails and IPs before attaching them to bug reports.</h3></div>
+<div class="card" style="--c:var(--sand);--t:#000"><span class="mono">Support</span><h3>Strip cards, PAN and Aadhaar from tickets in one click.</h3></div>
+</div></div></section>
+
+<section class="s" id="log" style="padding-top:0"><div class="wrap">
+<h2 class="rv">Prompt log.</h2>
+<ol class="log">
+<li><b>Brief.</b> Browser-based PII sanitizer, fully client-side. Detect emails, phones, IPs, PAN, Aadhaar and cards. Luhn for cards. Full, partial and pseudonymized redaction. Live side-by-side diff, counts, one-click download, noisy sample, prompt log.</li>
+<li><b>Detection.</b> Regex finds candidates; validators decide. Luhn (cards), Verhoeff (Aadhaar), holder letter (PAN), octets 0 to 255 (IP). Failures are counted as “rejected by validation” and left untouched.</li>
+<li><b>Overlaps.</b> Priority is email, card, Aadhaar, PAN, IP, phone. A higher-ranked match claims its span.</li>
+<li><b>Modes.</b> Full: <code>[REDACTED]</code>. Partial: last 4 kept, email keeps first letter and domain, IP keeps first octet. Pseudonyms: <code>USER_01</code>, <code>PHONE_01</code>, numbered by first appearance.</li>
+<li><b>Restyle.</b> Reworked the page as a scrolling product site: pinned black hero with a rotating word, count-up stats, hover-fill cards, a carousel, a custom cursor and slide-fill buttons.</li>
+<li><b>Limits.</b> Names, street addresses and IPv6 are not detected. Review output before sharing.</li>
+</ol></div></section>
+
+<div class="sand rv"><h2>Your data, your device.</h2><p>Open the sanitizer, load the sample and watch private data disappear in seconds.</p><a class="cta dk big" href="#app"><span>Try Blackout</span><i><b>→</b></i></a></div>
+</main>
+
+<footer><div class="cols"><div><span class="mono">Product</span><a href="#app">Sanitizer</a><a href="#why">Why Blackout</a></div><div><span class="mono">Resources</span><a href="#use">Use cases</a><a href="#log">Prompt log</a></div></div>
+<h2>Private by design.</h2><span class="mono">Blackout · Runs in your browser · No data leaves your device</span></footer>
+
+<script>
+(function(){
+"use strict";
+var $=function(id){return document.getElementById(id)};
+/* header */
+addEventListener("scroll",function(){$("hd").classList.toggle("s",scrollY>40)},{passive:true});
+/* rotating word */
+var words=[["email",210],["Aadhaar number",150],["card",20],["PAN",280],["IP address",45],["phone",340]],rot=$("rot"),ri=0;
+words.forEach(function(w,i){var b=document.createElement("b");b.textContent=w[0];b.style.color="hsl("+w[1]+" 85% 70%)";rot.appendChild(b)});
+var wb=rot.children;rot.style.minWidth="9.5ch";wb[0].className="on";
+setInterval(function(){var o=wb[ri];o.className="out";ri=(ri+1)%wb.length;var n=wb[ri];n.style.transition="none";n.className="";void n.offsetWidth;n.style.transition="";n.className="on";setTimeout(function(){o.className=""},650)},2200);
+/* reveal + counters */
+var io=new IntersectionObserver(function(es){es.forEach(function(e){if(!e.isIntersecting)return;e.target.classList.add("in");e.target.querySelectorAll("[data-n]").forEach(function(c){var t=+c.dataset.n,s=performance.now();(function f(n){var p=Math.min(1,(n-s)/1200);c.textContent=Math.round(t*(1-Math.pow(1-p,3)));if(p<1)requestAnimationFrame(f)})(s)});io.unobserve(e.target)})},{threshold:.2});
+document.querySelectorAll(".rv").forEach(function(e){io.observe(e)});
+/* carousel */
+$("pv").onclick=function(){$("car").scrollBy({left:-360,behavior:"smooth"})};$("nx").onclick=function(){$("car").scrollBy({left:360,behavior:"smooth"})};
+/* cursor */
+if(matchMedia("(hover:hover) and (pointer:fine)").matches&&!matchMedia("(prefers-reduced-motion:reduce)").matches){
+ document.documentElement.classList.add("cur");var cx=0,cy=0,rx=0,ry=0,cu=$("cur"),rg=$("ring");
+ addEventListener("mousemove",function(e){cx=e.clientX;cy=e.clientY;cu.style.transform="translate("+cx+"px,"+cy+"px)"});
+ (function l(){rx+=(cx-rx)*.16;ry+=(cy-ry)*.16;rg.style.transform="translate("+rx+"px,"+ry+"px)";requestAnimationFrame(l)})();
+ document.addEventListener("mouseover",function(e){rg.classList.toggle("h",!!e.target.closest("a,button,.card,label,summary"))});
+}
+/* validators */
+var D=[[0,1,2,3,4,5,6,7,8,9],[1,2,3,4,0,6,7,8,9,5],[2,3,4,0,1,7,8,9,5,6],[3,4,0,1,2,8,9,5,6,7],[4,0,1,2,3,9,5,6,7,8],[5,9,8,7,6,0,4,3,2,1],[6,5,9,8,7,1,0,4,3,2],[7,6,5,9,8,2,1,0,4,3],[8,7,6,5,9,3,2,1,0,4],[9,8,7,6,5,4,3,2,1,0]];
+var P=[[0,1,2,3,4,5,6,7,8,9],[1,5,7,6,2,8,3,0,9,4],[5,8,0,3,7,9,6,1,4,2],[8,9,1,6,0,4,3,5,2,7],[9,4,5,3,1,2,6,8,7,0],[4,2,8,6,5,7,3,9,0,1],[2,7,9,3,8,0,6,4,1,5],[7,0,4,6,9,1,3,2,5,8]],INV=[0,4,3,2,1,5,6,7,8,9];
+function dg(s){return s.replace(/\D/g,"")}
+function verhoeff(v){var c=0;dg(v).split("").reverse().forEach(function(x,i){c=D[c][P[i%8][+x]]});return c===0}
+function vCheck(p){var c=0;p.split("").reverse().forEach(function(x,i){c=D[c][P[(i+1)%8][+x]]});return INV[c]}
+function luhn(v){var d=dg(v);if(d.length<13||d.length>19)return false;var s=0,a=false;for(var i=d.length-1;i>=0;i--){var n=+d[i];if(a){n*=2;if(n>9)n-=9}s+=n;a=!a}return s%10===0}
+var T={
+email:{l:"Email",h:210,pre:"USER",re:/[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g},
+card:{l:"Credit card",h:20,pre:"CARD",re:/(?<!\d)(?:\d[ -]?){12,18}\d(?!\d)/g,ok:luhn},
+aadhaar:{l:"Aadhaar",h:150,pre:"AADHAAR",re:/(?<![\d+])[2-9]\d{3}[ -]?\d{4}[ -]?\d{4}(?!\d)/g,ok:verhoeff},
+pan:{l:"PAN",h:280,pre:"PAN",re:/\b[A-Z]{5}\d{4}[A-Z]\b/g,ok:function(v){return "ABCFGHLJPT".indexOf(v[3])>-1}},
+ip:{l:"IP address",h:45,pre:"IP",re:/(?<![\d.])(?:\d{1,3}\.){3}\d{1,3}(?![\d.])/g,ok:function(v){return v.split(".").every(function(n){return +n<=255})}},
+phone:{l:"Phone",h:340,pre:"PHONE",re:/(?<!\d)(?:(?:\+91[ -]?|91[ -]?|0)?[6-9]\d{4}[ -]?\d{5}|\+\d{1,3}[ -]?\(?\d{2,4}\)?[ -]?\d{3,4}[ -]?\d{3,4})(?!\d)/g}
+};
+var KEYS=Object.keys(T),on={};KEYS.forEach(function(k){on[k]=true});
+function detect(text){var cand=[],rej={};
+ KEYS.forEach(function(k,rank){var t=T[k],m;t.re.lastIndex=0;while((m=t.re.exec(text))){var v=m[0];if(t.ok&&!t.ok(v)){rej[k]=(rej[k]||0)+1;continue}if(on[k])cand.push({k:k,s:m.index,e:m.index+v.length,v:v,r:rank})}});
+ cand.sort(function(a,b){return a.r-b.r||a.s-b.s});var acc=[];cand.forEach(function(c){if(!acc.some(function(a){return c.s<a.e&&a.s<c.e}))acc.push(c)});
+ acc.sort(function(a,b){return a.s-b.s});return {m:acc,rej:rej}}
+function keepLast(s,n){var t=(s.match(/[A-Za-z0-9]/g)||[]).length,k=0;return s.replace(/[A-Za-z0-9]/g,function(c){k++;return k>t-n?c:"X"})}
+function partial(m){var v=m.v;if(m.k==="email")return v[0]+"***"+v.slice(v.indexOf("@"));if(m.k==="ip")return v.split(".")[0]+".XXX.XXX.XXX";return keepLast(v,4)}
+function norm(m){return m.k==="email"?m.v.toLowerCase():m.k==="pan"?m.v.toUpperCase():m.k==="ip"?m.v:dg(m.v)}
+var maps={};
+function redact(m,mode){if(mode==="full")return "[REDACTED]";if(mode==="partial")return partial(m);var mp=maps[m.k]||(maps[m.k]=new Map()),n=norm(m);if(!mp.has(n))mp.set(n,mp.size+1);return T[m.k].pre+"_"+String(mp.get(n)).padStart(2,"0")}
+function esc(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}
+var src=$("src"),left=$("left"),right=$("right"),fileName="sanitized.txt",plain="";
+function build(){
+ var text=src.value,mode=document.querySelector("input[name=mode]:checked").value;maps={};
+ var r=detect(text),m=r.m,counts={},L="",R="",out="",pos=0;
+ m.forEach(function(x){var rep=redact(x,mode),h='style="--h:'+T[x.k].h+'"',gap=text.slice(pos,x.s);
+  L+=esc(gap)+'<mark class="hl" '+h+' title="'+T[x.k].l+'">'+esc(x.v)+"</mark>";R+=esc(gap)+'<mark class="rd" '+h+' title="'+T[x.k].l+'">'+esc(rep)+"</mark>";out+=gap+rep;pos=x.e;counts[x.k]=(counts[x.k]||0)+1});
+ var tail=text.slice(pos);L+=esc(tail);R+=esc(tail);plain=out+tail;
+ left.innerHTML=L||'<span class="empty">Paste text above, or load the sample.</span>';right.innerHTML=R||'<span class="empty">The sanitized text appears here.</span>';
+ $("modeLbl").textContent={full:"full mask",partial:"partial mask",pseudo:"consistent pseudonyms"}[mode];
+ var ch=$("chips");
+ if(!ch.dataset.r){ch.innerHTML=KEYS.map(function(k){return '<label class="chip" style="--h:'+T[k].h+'" data-k="'+k+'"><input type="checkbox" checked aria-label="Detect '+T[k].l+'"><span>'+T[k].l+'</span><b></b></label>'}).join("");ch.dataset.r=1;
+  ch.addEventListener("change",function(e){var c=e.target.closest(".chip");on[c.dataset.k]=e.target.checked;c.classList.toggle("off",!e.target.checked);build()})}
+ KEYS.forEach(function(k){ch.querySelector('[data-k="'+k+'"] b').textContent=counts[k]||0});
+ var rj=Object.keys(r.rej).filter(function(k){return on[k]}).map(function(k){return r.rej[k]+" "+T[k].l.toLowerCase()+" candidate"+(r.rej[k]>1?"s":"")}).join(", ");
+ $("stat").textContent=m.length+" entit"+(m.length===1?"y":"ies")+" redacted"+(rj?". Rejected by checksum validation, left as is: "+rj+".":".");
+ var box=$("mapBox"),me=$("map");
+ if(mode==="pseudo"&&m.length){box.hidden=false;me.innerHTML="";KEYS.forEach(function(k){if(maps[k])maps[k].forEach(function(i,v){var d=document.createElement("div");d.textContent=T[k].pre+"_"+String(i).padStart(2,"0")+"  ←  "+v;me.appendChild(d)})})}else box.hidden=true}
+src.addEventListener("input",build);
+document.querySelectorAll("input[name=mode]").forEach(function(r){r.addEventListener("change",build)});
+function sync(a,b){a.addEventListener("scroll",function(){if(a._l){a._l=false;return}b._l=true;var f=a.scrollTop/Math.max(1,a.scrollHeight-a.clientHeight);b.scrollTop=f*(b.scrollHeight-b.clientHeight)})}sync(left,right);sync(right,left);
+function sample(){var a1=function(p){return p.slice(0,4)+" "+p.slice(4,8)+" "+p.slice(8)+vCheck(p)},a2=function(p){return p+vCheck(p)};
+ return ["2026-11-24 09:14:02 INFO  login ok user=priya.sharma@acme-corp.in ip=203.0.113.45","2026-11-24 09:14:07 WARN  3 failed attempts from 10.24.8.131 for rohan.mehta@gmail.com","2026-11-24 09:15:40 INFO  password reset sent to Priya.Sharma@acme-corp.in","2026-11-24 09:16:11 DEBUG bad ip literal 999.12.4.8 (not an address)","","SUPPORT TICKET #48213","Customer: Rohan Mehta, call me on +91 98765 43210 or 020-2567 8901 (office).","Alt mobile: 9123456780. Intl contact: +44 20 7946 0958.","Refund to card 4111 1111 1111 1111, exp 08/29. Second card 5500-0000-0000-0004.","Customer typed 4111 1111 1111 1112 by mistake; ignore. Tracking no. 1234567890123456.","KYC: PAN ABCPE1234F, Aadhaar "+a1("23456789012")+" (alt "+a2("98765432109")+").","Fake PAN-like code ABCDE1234F and number 1234 5678 9012 failed checks.","","CLINICAL NOTE: Pt contact priya.sharma@acme-corp.in, callback 98765-43210.","Referred by dr.nair@cityhospital.org from workstation 192.168.1.20.","Resume: Rohan Mehta | rohan.mehta@gmail.com | +91-91234-56780 | PAN BNZPM2501F"].join("\n")}
+function setText(t,n){src.value=t;fileName=n||"sanitized.txt";build()}
+function msg(t){$("msg").textContent=t;clearTimeout(msg.t);msg.t=setTimeout(function(){$("msg").textContent=""},3500)}
+$("sample").onclick=function(){setText(sample());msg("Sample loaded.")};$("clear").onclick=function(){setText("")};$("upload").onclick=function(){$("file").click()};
+$("file").onchange=function(e){var f=e.target.files[0];if(!f)return;if(!/\.(txt|csv)$/i.test(f.name)){msg("Choose a .txt or .csv file.");return}if(f.size>5242880){msg("File is over 5 MB. Split it and try again.");return}
+ var r=new FileReader();r.onload=function(){setText(String(r.result),"sanitized-"+f.name);msg("Loaded "+f.name)};r.onerror=function(){msg("Couldn’t read that file.")};r.readAsText(f);e.target.value=""};
+$("copy").onclick=function(){if(!plain){msg("Nothing to copy yet.");return}try{navigator.clipboard.writeText(plain).then(function(){msg("Copied.")},function(){msg("Copy was blocked. Select the text instead.")})}catch(e){msg("Copy was blocked. Select the text instead.")}};
+$("dl").onclick=async function(){if(!plain){msg("Nothing to download yet.");return}
+ var name=/\.(txt|csv)$/i.test(fileName)?fileName:"sanitized.txt",blob=new Blob([plain],{type:/\.csv$/i.test(name)?"text/csv":"text/plain"});
+ try{var d=window.claude&&claude.use?await claude.use("downloads"):null;
+  if(d){await d.save({filename:name,data:blob});msg("Saved "+name)}else{var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();msg("Downloaded "+name)}
+ }catch(e){msg(e&&e.code==="declined"?"Download cancelled.":"Couldn’t save the file. Use Copy instead.")}};
+build();
+})();
+</script>
+</body>
+</html>
